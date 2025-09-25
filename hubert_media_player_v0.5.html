@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>soundbyte360</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #121212;
+      color: #e0e0e0;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+      border-bottom: 1px solid #333;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 2fr 1fr;
+      gap: 20px;
+      padding: 20px;
+      min-height: 0; /* important for flex scrolling */
+    }
+
+    /* Upload panel */
+    #uploadPanel {
+      background: #1e1e1e;
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input[type="file"] {
+      color: #ccc;
+    }
+
+    /* Controls panel */
+    #controlsPanel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    #metadata {
+      text-align: center;
+    }
+
+    #albumCover {
+      width: 200px;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      background: #222;
+    }
+
+    #trackTitle {
+      margin: 10px 0 5px;
+      font-size: 1.6em;
+    }
+
+    #trackArtist {
+      margin: 0;
+      font-size: 1em;
+      color: #bbb;
+    }
+
+    #seekBar {
+      width: 100%;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .control-btn {
+      background: #333;
+      border: none;
+      color: #fff;
+      font-size: 1.2em;
+      padding: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .control-btn:hover {
+      background: #555;
+    }
+
+    #volumeControl {
+      width: 60%;
+    }
+
+    /* Playlist panel */
+    #playlistPanel {
+      background: #1e1e1e;
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0; /* allows inner scroll */
+    }
+
+    #searchBar {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      margin-bottom: 10px;
+      background: #2a2a2a;
+      color: #fff;
+    }
+
+    #clearBtn {
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      background: #e84545;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+    #clearBtn:hover {
+      background: #c72e2e;
+    }
+
+    #playlist {
+      flex: 1 1 auto;
+      min-height: 0;       /* critical for flex scrolling */
+      overflow-y: auto;    /* enable scroll */
+    }
+
+    .track {
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      cursor: pointer;
+    }
+    .track:hover {
+      background: #2a2a2a;
+    }
+    .track.active {
+      background: #333;
+      font-weight: bold;
+    }
+
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: #e84545;
+      font-size: 1.1em;
+      cursor: pointer;
+    }
+
+    audio {
+      display: none;
+    }
+
+    /* Optional: Custom scrollbar */
+    #playlist::-webkit-scrollbar {
+      width: 8px;
+    }
+    #playlist::-webkit-scrollbar-track {
+      background: #1e1e1e;
+      border-radius: 4px;
+    }
+    #playlist::-webkit-scrollbar-thumb {
+      background: #555;
+      border-radius: 4px;
+    }
+    #playlist::-webkit-scrollbar-thumb:hover {
+      background: #777;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="https://raw.githubusercontent.com/simplist1/chatgpttoldmetodothis/main/hmp2.gif" 
+         alt="hubert media player" 
+         style="height: 100px; display: block; margin: 0 auto;">
+  </header>
+
+  <main>
+    <!-- Left: Upload -->
+    <div id="uploadPanel">
+      <h3>Upload Music</h3>
+      <label>Folder:</label>
+      <input type="file" id="folderPicker" multiple accept="audio/*" webkitdirectory directory>
+      <label>File:</label>
+      <input type="file" id="trackPicker" multiple accept="audio/*">
+    </div>
+
+    <!-- Center: Controls -->
+    <div id="controlsPanel">
+      <div id="metadata">
+        <img id="albumCover" src="" alt="Album Cover">
+        <h2 id="trackTitle">No Track Playing</h2>
+        <p id="trackArtist">Unknown Artist</p>
+      </div>
+      <input type="range" id="seekBar" value="0" min="0" step="1">
+      <div class="controls">
+        <button class="control-btn" onclick="prevSong()">⏮️</button>
+        <button class="control-btn" id="playPauseBtn" onclick="togglePlay()">▶️</button>
+        <button class="control-btn" id="shuffleBtn" onclick="toggleShuffle()">🔀</button>
+        <button class="control-btn" onclick="nextSong()">⏭️</button>
+      </div>
+      <label for="volumeControl">Volume</label>
+      <input type="range" id="volumeControl" min="0" max="1" step="0.01" value="1">
+    </div>
+
+    <!-- Right: Playlist -->
+    <div id="playlistPanel">
+      <input type="text" id="searchBar" placeholder="Search songs...">
+      <button id="clearBtn" onclick="clearAll()">Clear All</button>
+      <div id="playlist"></div>
+    </div>
+  </main>
+
+  <audio id="player"></audio>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+  <script>
+    // Core state
+    let files = [];          // canonical list in insertion order
+    let playQueue = [];      // current playback order shown in UI
+    let index = 0;           // position within playQueue
+    let isShuffled = false;  // shuffle mode flag
+
+    const player = document.getElementById("player");
+    const playlistDiv = document.getElementById("playlist");
+    const searchBar = document.getElementById("searchBar");
+    const seekBar = document.getElementById("seekBar");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const volumeControl = document.getElementById("volumeControl");
+    const albumCover = document.getElementById("albumCover");
+    const trackTitle = document.getElementById("trackTitle");
+    const trackArtist = document.getElementById("trackArtist");
+
+    document.getElementById("folderPicker").addEventListener("change", e => appendFiles(e.target.files));
+    document.getElementById("trackPicker").addEventListener("change", e => appendFiles(e.target.files));
+
+    function appendFiles(fileList) {
+      const newFiles = Array.from(fileList).filter(f => f.type.startsWith("audio/"));
+
+      // Append to canonical list and to current playQueue WITHOUT shuffling
+      newFiles.forEach(f => {
+        files.push(f);
+        playQueue.push(f);
+      });
+
+      // If nothing playing yet, set index to first newly added track
+      if (!player.src && playQueue.length > 0) {
+        index = 0;
+      }
+
+      renderPlaylist();
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function toggleShuffle() {
+      // Preserve currently playing file (if any) at same index after reshuffle
+      const currentFile = playQueue[index];
+      isShuffled = !isShuffled;
+
+      if (isShuffled) {
+        // Create a new shuffled order from canonical files
+        playQueue = shuffleArray(files);
+
+        // If something was playing, keep it active
+        if (currentFile) {
+          const newIdx = playQueue.indexOf(currentFile);
+          if (newIdx !== -1) index = newIdx;
+        }
+        shuffleBtn.style.background = "#444";
+      } else {
+        // Return to insertion order
+        playQueue = [...files];
+        if (currentFile) {
+          const newIdx = playQueue.indexOf(currentFile);
+          if (newIdx !== -1) index = newIdx;
+        }
+        shuffleBtn.style.background = ""; // default
+      }
+      renderPlaylist();
+    }
+
+    function renderPlaylist() {
+      playlistDiv.innerHTML = "";
+      playQueue.forEach((file, i) => {
+        const item = document.createElement("div");
+        item.className = "track";
+        item.dataset.index = i;
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = file.name;
+        item.appendChild(textSpan);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "❌";
+        removeBtn.className = "remove-btn";
+        removeBtn.onclick = e => {
+          e.stopPropagation();
+          removeTrack(i);
+        };
+        item.appendChild(removeBtn);
+
+        loadMetadata(file, (meta) => {
+          textSpan.textContent = meta.title + (meta.artist ? " - " + meta.artist : "");
+        });
+
+        if (i === index) item.classList.add("active");
+
+        item.onclick = () => {
+          index = i;
+          playFile(playQueue[index]);
+          highlightActive();
+        };
+
+        playlistDiv.appendChild(item);
+      });
+    }
+
+    function highlightActive() {
+      [...playlistDiv.children].forEach((child, i) => {
+        child.classList.toggle("active", i === index);
+      });
+    }
+
+    function playFile(file) {
+      const url = URL.createObjectURL(file);
+      player.src = url;
+      player.play();
+
+      loadMetadata(file, (meta) => {
+        trackTitle.textContent = meta.title;
+        trackArtist.textContent = meta.artist || "Unknown Artist";
+
+        if (meta.picture) {
+          const base64String = arrayBufferToBase64(meta.picture.data);
+          albumCover.src = `data:${meta.picture.format};base64,${base64String}`;
+        } else {
+          albumCover.src = "";
+        }
+      });
+
+      highlightActive();
+    }
+
+    function togglePlay() {
+      if (player.src) {
+        if (player.paused) {
+          player.play();
+        } else {
+          player.pause();
+        }
+      } else if (playQueue.length > 0) {
+        // If nothing has played yet, start the first track
+        playFile(playQueue[index]);
+      }
+    }
+
+    function nextSong() {
+      if (playQueue.length === 0) return;
+      index = (index + 1) % playQueue.length;
+      playFile(playQueue[index]);
+    }
+
+    function prevSong() {
+      if (playQueue.length === 0) return;
+      const RESTART_THRESHOLD = 3; // seconds
+      if (player.currentTime > RESTART_THRESHOLD) {
+        // Restart current track
+        player.currentTime = 0;
+        // If it was paused, keep it paused (Spotify/Apple restart plays; we restart but keep current state)
+        if (player.paused) {
+          // do nothing
+        } else {
+          player.play();
+        }
+      } else {
+        // Go to previous track
+        index = (index - 1 + playQueue.length) % playQueue.length;
+        playFile(playQueue[index]);
+      }
+    }
+
+    function removeTrack(i) {
+      const fileToRemove = playQueue[i];
+
+      // Remove from canonical list
+      files = files.filter(f => f !== fileToRemove);
+
+      // Remove from playQueue
+      playQueue.splice(i, 1);
+
+      // Adjust index and playback
+      if (i === index) {
+        if (playQueue.length > 0) {
+          if (index >= playQueue.length) index = 0;
+          playFile(playQueue[index]);
+        } else {
+          player.pause();
+          player.src = "";
+          trackTitle.textContent = "No Track Playing";
+          trackArtist.textContent = "Unknown Artist";
+          albumCover.src = "";
+          index = 0;
+        }
+      } else if (i < index) {
+        index--;
+      }
+
+      renderPlaylist();
+    }
+
+    function clearAll() {
+      files = [];
+      playQueue = [];
+      index = 0;
+      document.getElementById("folderPicker").value = "";
+      document.getElementById("trackPicker").value = "";
+
+      playlistDiv.innerHTML = "";
+      player.pause();
+      player.src = "";
+      trackTitle.textContent = "No Track Playing";
+      trackArtist.textContent = "Unknown Artist";
+      albumCover.src = "";
+    }
+
+    // UI bindings
+    player.addEventListener("timeupdate", () => {
+      seekBar.max = player.duration || 0;
+      seekBar.value = player.currentTime || 0;
+    });
+
+    seekBar.addEventListener("input", () => {
+      player.currentTime = seekBar.value;
+    });
+
+    player.addEventListener("ended", () => nextSong());
+
+    player.addEventListener("play", () => {
+      playPauseBtn.textContent = "⏸️";
+    });
+
+    player.addEventListener("pause", () => {
+      playPauseBtn.textContent = "▶️";
+    });
+
+    searchBar.addEventListener("input", () => {
+      const query = searchBar.value.toLowerCase();
+      [...playlistDiv.children].forEach(item => {
+        const text = item.querySelector("span").textContent.toLowerCase();
+        item.style.display = text.includes(query) ? "" : "none";
+      });
+    });
+
+    volumeControl.addEventListener("input", () => {
+      player.volume = volumeControl.value;
+    });
+
+    function loadMetadata(file, callback) {
+      window.jsmediatags.read(file, {
+        onSuccess: (tag) => {
+          const { title, artist, picture } = tag.tags;
+          callback({
+            title: title || file.name,
+            artist: artist || "",
+            picture: picture || null
+          });
+        },
+        onError: () => {
+          callback({ title: file.name, artist: "", picture: null });
+        }
+      });
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        let chunk = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, chunk);
+      }
+      return btoa(binary);
+    }
+  </script>
+</body>
+</html>

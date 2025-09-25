@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Chrome Media Player</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 40px;
+      background: #f5f5f5;
+    }
+    button, input[type="text"] {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+    }
+    button {
+      background: #4285f4;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #3367d6;
+    }
+    input[type="text"] {
+      border: 1px solid #ccc;
+      width: 60%;
+    }
+    audio {
+      width: 80%;
+      margin: 20px 0;
+    }
+    #playlist {
+      text-align: left;
+      max-height: 300px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 10px;
+      width: 80%;
+      margin: auto;
+    }
+    .track {
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .track.active {
+      background: #e8f0fe;
+      font-weight: bold;
+    }
+    .remove-btn {
+      background: #e84545;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .remove-btn:hover {
+      background: #c92a2a;
+    }
+  </style>
+</head>
+<body>
+  <h2>Media Player by hubiee</h2>
+
+  <p>Upload music folders or tracks (they will append to the playlist):</p>
+  <p>Folder: </p>
+  <input type="file" id="folderPicker" multiple accept="audio/*" webkitdirectory directory>
+  <p>File: </p>
+  <input type="file" id="trackPicker" multiple accept="audio/*">
+  <br><br>
+
+  <button onclick="playShuffle()">▶️ Play Shuffle</button>
+  <button onclick="nextSong()">⏭️ Next</button>
+  <button onclick="reshuffle()">🔀 Reshuffle</button>
+  
+  <div id="nowPlaying"></div>
+  <audio id="player" controls></audio>
+
+  <h3>Playlist</h3>
+  <input type="text" id="searchBar" placeholder="Search songs...">
+  <div id="playlist"></div>
+
+  <script>
+    let files = [];
+    let shuffled = [];
+    let index = 0;
+    const player = document.getElementById("player");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const playlistDiv = document.getElementById("playlist");
+    const searchBar = document.getElementById("searchBar");
+
+    document.getElementById("folderPicker").addEventListener("change", (event) => {
+      appendFiles(event.target.files);
+    });
+
+    document.getElementById("trackPicker").addEventListener("change", (event) => {
+      appendFiles(event.target.files);
+    });
+
+    function appendFiles(fileList) {
+      const newFiles = Array.from(fileList).filter(f => f.type.startsWith("audio/"));
+      if (newFiles.length === 0) {
+        alert("No audio files selected");
+        return;
+      }
+      files = files.concat(newFiles);
+      shuffleList();
+      renderPlaylist();
+    }
+
+    function shuffleList() {
+      shuffled = [...files];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      index = 0;
+    }
+
+    function reshuffle() {
+      shuffleList();
+      renderPlaylist();
+    }
+
+    function renderPlaylist() {
+      playlistDiv.innerHTML = "";
+      shuffled.forEach((file, i) => {
+        const item = document.createElement("div");
+        item.className = "track";
+        item.dataset.index = i;
+        item.textContent = file.name;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "❌";
+        removeBtn.className = "remove-btn";
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          removeTrack(i);
+        };
+
+        item.appendChild(removeBtn);
+
+        if (i === index) item.classList.add("active");
+
+        item.onclick = () => {
+          index = i;
+          playFile(shuffled[index]);
+          highlightActive();
+        };
+
+        playlistDiv.appendChild(item);
+      });
+    }
+
+    function highlightActive() {
+      [...playlistDiv.children].forEach((child, i) => {
+        child.classList.toggle("active", i === index);
+      });
+    }
+
+    function playShuffle() {
+      if (shuffled.length === 0) {
+        alert("Please select music first");
+        return;
+      }
+      playFile(shuffled[index]);
+    }
+
+    function playFile(file) {
+      const url = URL.createObjectURL(file);
+      player.src = url;
+      player.play();
+      nowPlaying.textContent = "Now Playing: " + file.name;
+      highlightActive();
+    }
+
+    function nextSong() {
+      if (shuffled.length === 0) return;
+      index = (index + 1) % shuffled.length;
+      playFile(shuffled[index]);
+    }
+
+    function removeTrack(i) {
+      const removedFile = shuffled[i];
+      files = files.filter(f => f !== removedFile);
+      shuffled.splice(i, 1);
+
+      if (i === index) {
+        nextSong();
+      }
+      if (i < index) index--;
+
+      renderPlaylist();
+    }
+
+    player.addEventListener("ended", () => {
+      nextSong();
+    });
+
+    searchBar.addEventListener("input", () => {
+      const query = searchBar.value.toLowerCase();
+      [...playlistDiv.children].forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(query) ? "" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

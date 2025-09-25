@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>soundbyte360</title>
+  <style>
+    html, body { margin:0; padding:0; height:100%; font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:#121212; color:#e0e0e0; }
+    body { display:flex; flex-direction:column; }
+    header { text-align:center; padding:20px; border-bottom:1px solid #333; }
+    main { flex:1; display:grid; grid-template-columns:1fr 2fr 1fr; gap:20px; padding:20px; min-height:0; }
+
+    /* Upload */
+    #uploadPanel { background:#1e1e1e; padding:15px; border-radius:12px; display:flex; flex-direction:column; gap:10px; }
+    input[type="file"] { color:#ccc; }
+
+    /* Controls */
+    #controlsPanel { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:15px; }
+    #metadata { text-align:center; }
+    #albumCover { width:200px; height:200px; object-fit:cover; border-radius:12px; margin-bottom:15px; background:#222; }
+    #trackTitle { margin:10px 0 5px; font-size:1.6em; }
+    #trackArtist { margin:0; font-size:1em; color:#bbb; }
+    #seekBar { width:100%; }
+    .controls { display:flex; justify-content:center; align-items:center; gap:20px; }
+    .control-btn { background:#333; border:none; color:#fff; font-size:1.2em; padding:12px; border-radius:50%; cursor:pointer; transition:background .2s; }
+    .control-btn:hover { background:#555; }
+    .control-btn.active { background:#555; }
+    #volumeControl { width:60%; }
+    .upnext {
+      margin-top:8px; padding:8px 10px; border:1px solid #2a2a2a; border-radius:8px;
+      background:#161616; color:#cfcfcf; font-size:0.95em; line-height:1.3;
+    }
+    .upnext .label { color:#8aa6ff; font-weight:600; margin-right:6px; }
+
+    /* Right panel */
+    #rightPanel { background:#1e1e1e; border-radius:12px; padding:15px; display:flex; flex-direction:column; height:100%; min-height:0; }
+    .tabs { display:flex; gap:8px; margin-bottom:10px; }
+    .tab-btn { flex:1; background:#2a2a2a; color:#fff; border:none; padding:8px; border-radius:8px; cursor:pointer; }
+    .tab-btn.active { background:#3a3a3a; }
+    #playlistSortWrap { display:flex; gap:8px; align-items:center; margin:0 0 8px 0; }
+    #playlistSortWrap label { font-size:0.9em; color:#bbb; }
+    #playlistSort { background:#2a2a2a; color:#fff; border:none; padding:6px 8px; border-radius:6px; }
+    #searchBar { width:100%; padding:8px; border-radius:6px; border:none; margin-bottom:10px; background:#2a2a2a; color:#fff; }
+    .panel-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; border:1px solid #333; border-radius:8px; }
+    .list { width:100%; }
+    .row { padding:8px; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px; border-bottom:1px solid #333; cursor:default; }
+    .row:hover { background:#2a2a2a; }
+    .row.active { background:#333; font-weight:600; }
+    .icon-btn { background:transparent; border:none; color:#fff; font-size:1.1em; cursor:pointer; }
+    .remove-btn { color:#e84545; }
+    .add-btn { color:#4caf50; }
+    .row.draggable { cursor:grab; }
+    .row.dragging { opacity:.5; }
+    .panel-scroll::-webkit-scrollbar { width:8px; }
+    .panel-scroll::-webkit-scrollbar-track { background:#1e1e1e; border-radius:4px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background:#555; border-radius:4px; }
+    .panel-scroll::-webkit-scrollbar-thumb:hover { background:#777; }
+    #clearBtn { background:#e84545; color:#fff; border:none; border-radius:6px; padding:8px 12px; cursor:pointer; font-size:.9em; margin-top:10px; }
+    #clearBtn:hover { background:#c72e2e; }
+    .hidden { display:none; }
+
+    /* Playlist section headers */
+    .section-header {
+      font-weight:700; color:#4cafef; font-size:1.05em;
+      padding:10px 8px; border-bottom:1px solid #2a2a2a; background:#171717;
+    }
+    /* Header container */
+    .app-header {
+      position: relative;
+      padding: 20px;
+      border-bottom: 1px solid #333;
+      min-height: 100px; /* matches logo height */
+    }
+
+    /* Centered group (spinner + placeholder) */
+    .center-group {
+      position: absolute;          /* perfectly center the group */
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;                   /* space between spinner and placeholder */
+    }
+
+    /* Spinner next to center logo */
+    .logo-spin {
+      height: 100px;                /* tweak size as you like */
+      width: auto;
+      display: block;
+    }
+
+    /* Center placeholder */
+    .logo-center {
+      height: 100px;
+      width: 220px;
+      /* border: 1px dashed #555; */
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
+
+
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <!-- <img
+        class="logo-spin"
+        src="https://raw.githubusercontent.com/simplist1/chatgpttoldmetodothis/main/spinninglogo.gif"
+        alt="hubert media player"
+      /> -->
+    <div class="center-group">
+      <!-- spinner on the LEFT of the centered logo -->
+      
+      <img
+        class="logo-center"
+        src="https://raw.githubusercontent.com/simplist1/chatgpttoldmetodothis/main/title.png"
+        alt="hubert media player"
+      />
+    </div>
+  </header>
+
+
+
+  <main>
+    <!-- Upload -->
+    <div id="uploadPanel">
+      <h3>Upload Music</h3>
+      <label>Folder:</label>
+      <input type="file" id="folderPicker" multiple accept="audio/*" webkitdirectory directory>
+      <label>File:</label>
+      <input type="file" id="trackPicker" multiple accept="audio/*">
+    </div>
+    <!-- Controls -->
+    <div id="controlsPanel">
+      <div id="metadata">
+        <img id="albumCover" src="https://raw.githubusercontent.com/simplist1/chatgpttoldmetodothis/main/spinninglogo.gif" alt="Album Cover">
+        <h2 id="trackTitle">No Track Playing</h2>
+        <p id="trackArtist">Unknown Artist</p>
+      </div>
+      <input type="range" id="seekBar" value="0" min="0" step="1">
+      <div class="controls">
+        <button class="control-btn" id="prevBtn">⏮️</button>
+        <button class="control-btn" id="playPauseBtn">▶️</button>
+        <button class="control-btn" id="shuffleBtn" title="Shuffle (behind the scenes)">🔀</button>
+        <button class="control-btn" id="nextBtn">⏭️</button>
+      </div>
+      <label for="volumeControl">Volume</label>
+      <input type="range" id="volumeControl" min="0" max="1" step="0.01" value="1">
+      <div id="upNext" class="upnext"><span class="label">Up Next:</span> —</div>
+    </div>
+
+    <!-- Playlist / Queue -->
+    <div id="rightPanel">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabPlaylist">Playlist</button>
+        <button class="tab-btn" id="tabQueue">Queue</button>
+      </div>
+
+      <!-- Sort control (Playlist only) -->
+      <div id="playlistSortWrap">
+        <label for="playlistSort">Sort by:</label>
+        <select id="playlistSort">
+          <option value="alpha">Alphabetical</option>
+          <option value="artist">Artist</option>
+          <option value="album">Album</option>
+        </select>
+      </div>
+
+      <input type="text" id="searchBar" placeholder="Search...">
+      <div class="panel-scroll">
+        <div id="playlistView" class="list"></div>
+        <div id="queueView" class="list hidden"></div>
+      </div>
+      <button id="clearBtn">Clear All</button>
+    </div>
+  </main>
+
+  <audio id="player"></audio>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+  <script>
+    // ===== State =====
+    let library = [];         // File[]
+    let queue = [];           // File[]
+    let currentIndex = 0;     // index into queue
+    let currentTrack = null;  // File or null
+
+    let isShuffled = false;
+    let shufflePool = [];          // upcoming indices when shuffled (excluding currentIndex)
+    let originalQueueOrder = null; // snapshot of queue at shuffle-on
+    let historyStack = [];         // for prev in shuffle mode
+
+    // Playlist sort mode
+    let playlistSortMode = "alpha"; // "alpha" | "artist" | "album"
+
+    // ===== Elements =====
+    const player = document.getElementById("player");
+    const seekBar = document.getElementById("seekBar");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const volumeControl = document.getElementById("volumeControl");
+    const albumCover = document.getElementById("albumCover");
+    const trackTitle = document.getElementById("trackTitle");
+    const trackArtist = document.getElementById("trackArtist");
+    const folderPicker = document.getElementById("folderPicker");
+    const trackPicker = document.getElementById("trackPicker");
+    const searchBar = document.getElementById("searchBar");
+    const clearBtn = document.getElementById("clearBtn");
+    const playlistSort = document.getElementById("playlistSort");
+
+    const tabPlaylist = document.getElementById("tabPlaylist");
+    const tabQueue = document.getElementById("tabQueue");
+    const playlistView = document.getElementById("playlistView");
+    const queueView = document.getElementById("queueView");
+    const upNextEl = document.getElementById("upNext");
+
+    const DEFAULT_ALBUM_SRC = "https://raw.githubusercontent.com/simplist1/chatgpttoldmetodothis/main/spinninglogo.gif";
+
+    // ===== Wire up UI =====
+    folderPicker.addEventListener("change", e => addFiles(e.target.files));
+    trackPicker.addEventListener("change", e => addFiles(e.target.files));
+    tabPlaylist.addEventListener("click", () => switchTab("playlist"));
+    tabQueue.addEventListener("click", () => switchTab("queue"));
+    clearBtn.addEventListener("click", clearAll);
+    searchBar.addEventListener("input", () => { applySearchFilter(); updateUpNext(); });
+    playlistSort.addEventListener("change", () => { playlistSortMode = playlistSort.value; renderPlaylist(); });
+
+    playPauseBtn.addEventListener("click", togglePlay);
+    prevBtn.addEventListener("click", prevSong);
+    nextBtn.addEventListener("click", nextSong);
+    shuffleBtn.addEventListener("click", toggleShuffle);
+
+    player.addEventListener("timeupdate", () => {
+      seekBar.max = player.duration || 0;
+      seekBar.value = player.currentTime || 0;
+    });
+    seekBar.addEventListener("input", () => { player.currentTime = seekBar.value; });
+    player.addEventListener("ended", () => nextSong());
+    player.addEventListener("play", () => { playPauseBtn.textContent = "⏸️"; });
+    player.addEventListener("pause", () => { playPauseBtn.textContent = "▶️"; });
+    volumeControl.addEventListener("input", () => { player.volume = volumeControl.value; });
+
+    // ===== Core =====
+    function switchTab(name) {
+      if (name === "playlist") {
+        tabPlaylist.classList.add("active");
+        tabQueue.classList.remove("active");
+        playlistView.classList.remove("hidden");
+        queueView.classList.add("hidden");
+        document.getElementById("playlistSortWrap").style.display = ""; // show sorter
+      } else {
+        tabQueue.classList.add("active");
+        tabPlaylist.classList.remove("active");
+        queueView.classList.remove("hidden");
+        playlistView.classList.add("hidden");
+        document.getElementById("playlistSortWrap").style.display = "none"; // hide sorter in Queue tab
+      }
+      applySearchFilter();
+      updateUpNext();
+    }
+
+    function addFiles(fileList) {
+      const newFiles = Array.from(fileList).filter(f => f.type.startsWith("audio/"));
+      newFiles.forEach(f => library.push(f)); // playlist only
+      renderAll();
+      updateUpNext();
+    }
+
+    function renderAll() {
+      renderPlaylist();
+      renderQueue();
+    }
+
+    // ===== Playlist =====
+    function renderPlaylist() {
+      playlistView.innerHTML = "";
+
+      Promise.all(library.map(file => readTags(file))).then(items => {
+        // Normalize
+        items = items.map(({file, title, artist, album}) => ({
+          file,
+          title: title || file.name,
+          artist: (artist || "").trim(),
+          album: (album || "").trim()
+        }));
+
+        if (playlistSortMode === "alpha") {
+          // Flat A→Z by title
+          items.sort((a,b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
+          for (const it of items) {
+            appendPlaylistRow(it.file, `${it.title} — ${it.artist || "Unknown Artist"}`);
+          }
+        } else {
+          // Group by artist or album; missing => "Files"
+          const key = playlistSortMode; // "artist" | "album"
+          const groups = {};
+          for (const it of items) {
+            const tagValue = key === "artist" ? it.artist : it.album;
+            const groupName = tagValue || "Files";
+            if (!groups[groupName]) groups[groupName] = [];
+            groups[groupName].push(it);
+          }
+
+          // Sort groups: "Files" last
+          const groupNames = Object.keys(groups).sort((a,b) => {
+            if (a === "Files") return 1;
+            if (b === "Files") return -1;
+            return a.toLowerCase().localeCompare(b.toLowerCase());
+          });
+
+          for (const g of groupNames) {
+            const header = document.createElement("div");
+            header.className = "section-header";
+            header.textContent = g;
+            playlistView.appendChild(header);
+
+            groups[g].sort((a,b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
+            for (const it of groups[g]) {
+              const label = (playlistSortMode === "artist")
+                ? `${it.title} — ${it.artist || "Unknown Artist"}`
+                : `${it.title} — ${it.album || "Unknown Album"}`;
+              appendPlaylistRow(it.file, label);
+            }
+          }
+        }
+
+        applySearchFilter();
+      });
+
+      function appendPlaylistRow(file, labelText) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.onclick = () => playFromPlaylist(file);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = labelText;
+        row.appendChild(nameSpan);
+
+        const addBtn = document.createElement("button");
+        addBtn.className = "icon-btn add-btn";
+        addBtn.title = "Add to queue";
+        addBtn.textContent = "➕";
+        addBtn.onclick = (e) => { e.stopPropagation(); addToQueueOnce(file); renderQueue(); updateUpNext(); };
+        row.appendChild(addBtn);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "icon-btn remove-btn";
+        removeBtn.title = "Remove from library (and queue)";
+        removeBtn.textContent = "❌";
+        removeBtn.onclick = (e) => { e.stopPropagation(); removeFromLibrary(file); };
+        row.appendChild(removeBtn);
+
+        playlistView.appendChild(row);
+      }
+    }
+
+    // ===== Queue =====
+    function renderQueue() {
+      queueView.innerHTML = "";
+      for (let i = 0; i < queue.length; i++) {
+        const file = queue[i];
+        const row = document.createElement("div");
+        row.className = "row draggable";
+        row.dataset.index = i;
+        row.draggable = !isShuffled; // only reorder in non-shuffle
+
+        const nameSpan = document.createElement("span");
+        getDisplayName(file, name => {
+          nameSpan.textContent = (queue[i] === currentTrack ? "▶ Now · " : "") + name;
+        });
+        row.appendChild(nameSpan);
+
+        if (!isShuffled) {
+          row.addEventListener("dragstart", (e) => {
+            row.classList.add("dragging");
+            e.dataTransfer.setData("text/plain", i.toString());
+            e.dataTransfer.effectAllowed = "move";
+          });
+          row.addEventListener("dragend", () => row.classList.remove("dragging"));
+          row.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            const after = getDragAfterElement(queueView, e.clientY);
+            const dragging = document.querySelector(".dragging");
+            if (!dragging) return;
+            if (after == null) queueView.appendChild(dragging);
+            else queueView.insertBefore(dragging, after);
+          });
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const fromIndex = parseInt(e.dataTransfer.getData("text/plain"), 10);
+            const toIndex = [...queueView.children].indexOf(row);
+            reorderQueue(fromIndex, toIndex);
+          });
+        }
+
+        // Click: play exactly this index, keep order intact
+        row.onclick = () => playFromQueueIndex(i);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "icon-btn remove-btn";
+        removeBtn.title = "Remove from queue";
+        removeBtn.textContent = "❌";
+        removeBtn.onclick = (e) => { e.stopPropagation(); removeFromQueue(i); };
+        row.appendChild(removeBtn);
+
+        if (queue[i] === currentTrack) row.classList.add("active");
+        queueView.appendChild(row);
+      }
+      applySearchFilter();
+      updateUpNext(); // keep the preview synced with the visible order
+    }
+
+    // ===== Up Next label =====
+    function updateUpNext() {
+      if (!upNextEl) return;
+
+      if (queue.length === 0 || currentTrack == null) {
+        upNextEl.innerHTML = `<span class="label">Up Next:</span> —`;
+        return;
+      }
+
+      let nextIdx = null;
+
+      if (isShuffled) {
+        if (shufflePool.length > 0) {
+          nextIdx = shufflePool[0];
+        } else {
+          upNextEl.innerHTML = `<span class="label">Up Next:</span> (shuffle will re-roll)`;
+          return;
+        }
+      } else {
+        if (queue.length === 1) {
+          upNextEl.innerHTML = `<span class="label">Up Next:</span> —`;
+          return;
+        }
+        nextIdx = (currentIndex + 1) % queue.length;
+      }
+
+      const nextFile = queue[nextIdx];
+      if (!nextFile) {
+        upNextEl.innerHTML = `<span class="label">Up Next:</span> —`;
+        return;
+      }
+
+      getDisplayName(nextFile, (name) => {
+        upNextEl.innerHTML = `<span class="label">Up Next:</span> ${name}`;
+      });
+    }
+
+    function applySearchFilter() {
+      const q = (searchBar.value || "").toLowerCase();
+      const activeList = playlistView.classList.contains("hidden") ? queueView : playlistView;
+      [...activeList.children].forEach(row => {
+        const text = row.querySelector("span")?.textContent.toLowerCase() || "";
+        row.style.display = text.includes(q) ? "" : "none";
+      });
+    }
+
+    function reorderQueue(from, to) {
+      if (from === to || from < 0 || to < 0 || from >= queue.length || to >= queue.length) return;
+      const moved = queue.splice(from, 1)[0];
+      queue.splice(to, 0, moved);
+
+      if (from === currentIndex) currentIndex = to;
+      else if (from < currentIndex && to >= currentIndex) currentIndex--;
+      else if (from > currentIndex && to <= currentIndex) currentIndex++;
+
+      // adjust shuffle pool indices
+      shufflePool = shufflePool.map(idx => {
+        if (idx === from) return to;
+        if (from < idx && idx <= to) return idx - 1;
+        if (to <= idx && idx < from) return idx + 1;
+        return idx;
+      });
+
+      renderQueue();
+      updateUpNext();
+    }
+
+    // ===== Playlist/Queue helpers =====
+    function addToQueueOnce(file) {
+      if (!queue.includes(file)) {
+        queue.push(file);
+        if (originalQueueOrder) originalQueueOrder.push(file); // keep snapshot in sync
+
+        if (isShuffled) {
+          const newIdx = queue.length - 1;
+          if (!shufflePool.includes(newIdx) && newIdx !== currentIndex) {
+            shufflePool.push(newIdx); // append to upcoming
+          }
+        }
+      }
+      updateUpNext();
+    }
+
+    function playFromPlaylist(file) {
+      addToQueueOnce(file);
+      const idx = queue.indexOf(file);
+      if (idx !== -1) playFromQueueIndex(idx);
+    }
+
+    function playFromQueueIndex(i) {
+      if (queue.length === 0) return;
+
+      if (!isShuffled) {
+        currentIndex = i;
+        playFile(queue[currentIndex]);
+        return;
+      }
+
+      // Shuffled order: [currentIndex, ...shufflePool]
+      const seq = [currentIndex, ...shufflePool];
+      const pos = seq.indexOf(i);
+      if (pos === -1) {
+        currentIndex = i;
+        playFile(queue[currentIndex]);
+        return;
+      }
+
+      // Keep relative order of the rest; only swap current to clicked
+      const rest = [...seq.slice(pos + 1), ...seq.slice(1, pos)];
+      currentIndex = i;
+      shufflePool = rest;
+      playFile(queue[currentIndex]);
+    }
+
+    // ===== Shuffle =====
+    function toggleShuffle() {
+      isShuffled = !isShuffled;
+      shuffleBtn.classList.toggle("active", isShuffled);
+
+      if (isShuffled) {
+        originalQueueOrder = queue.slice();  // snapshot for restoring
+        historyStack = [];
+        rebuildShufflePool(true);
+      } else {
+        if (originalQueueOrder) {
+          queue = originalQueueOrder.slice();
+          originalQueueOrder = null;
+        }
+        const idx = queue.indexOf(currentTrack);
+        currentIndex = idx !== -1 ? idx : Math.min(currentIndex, Math.max(0, queue.length - 1));
+        shufflePool = [];
+        historyStack = [];
+        renderQueue();
+        updateUpNext();
+      }
+    }
+
+    function rebuildShufflePool(forceNew = false) {
+      if (queue.length === 0) { shufflePool = []; renderQueue(); updateUpNext(); return; }
+      if (currentIndex >= queue.length) currentIndex = queue.length - 1;
+
+      const indices = queue.map((_, i) => i).filter(i => i !== currentIndex);
+      // Fisher–Yates
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      shufflePool = indices;
+      renderQueue();
+      updateUpNext();
+    }
+
+    // ===== Playback =====
+    function playFile(file) {
+      currentTrack = file;
+      const url = URL.createObjectURL(file);
+      player.src = url;
+      player.play();
+
+      loadMetadata(file, (meta) => {
+        trackTitle.textContent = meta.title;
+        trackArtist.textContent = meta.artist || "Unknown Artist";
+        if (meta.picture) {
+          const base64String = arrayBufferToBase64(meta.picture.data);
+          albumCover.src = `data:${meta.picture.format};base64,${base64String}`;
+        } else {
+          albumCover.src = DEFAULT_ALBUM_SRC;
+        }
+      });
+
+      renderQueue(); // update "▶ Now" without moving row
+      updateUpNext();
+    }
+
+    function togglePlay() {
+      if (player.src) {
+        if (player.paused) player.play(); else player.pause();
+      } else if (queue.length > 0) {
+        playFile(queue[currentIndex]);
+      } else if (library.length > 0) {
+        // Nothing queued yet: start by playing the first playlist item (and auto-queue it)
+        playFromPlaylist(library[0]);
+      }
+    }
+
+    function nextSong() {
+      if (queue.length === 0) return;
+      if (currentTrack) {
+        const idx = queue.indexOf(currentTrack);
+        if (idx !== -1) historyStack.push(idx);
+      }
+      if (isShuffled) {
+        if (shufflePool.length === 0) rebuildShufflePool(true);
+        const nextIdx = shufflePool.shift();
+        if (typeof nextIdx === "number") currentIndex = nextIdx;
+      } else {
+        currentIndex = (currentIndex + 1) % queue.length;
+      }
+      playFile(queue[currentIndex]);
+    }
+
+    function prevSong() {
+      if (queue.length === 0) return;
+      const RESTART = 3;
+      if (player.currentTime > RESTART) {
+        player.currentTime = 0;
+        if (!player.paused) player.play();
+        return;
+      }
+      if (isShuffled && historyStack.length > 0) {
+        const prevIdx = historyStack.pop();
+        if (typeof prevIdx === "number" && queue[prevIdx]) {
+          currentIndex = prevIdx;
+        } else {
+          currentIndex = (currentIndex - 1 + queue.length) % queue.length;
+        }
+      } else {
+        currentIndex = (currentIndex - 1 + queue.length) % queue.length;
+      }
+      playFile(queue[currentIndex]);
+    }
+
+    // ===== Remove / Clear =====
+    function removeFromQueue(i) {
+      const removed = queue.splice(i, 1)[0];
+
+      if (originalQueueOrder) {
+        const j = originalQueueOrder.indexOf(removed);
+        if (j !== -1) originalQueueOrder.splice(j, 1);
+      }
+
+      if (i < currentIndex) {
+        currentIndex--;
+      } else if (i === currentIndex) {
+        if (queue.length > 0) {
+          if (isShuffled) {
+            if (shufflePool.length === 0) rebuildShufflePool(true);
+            currentIndex = shufflePool.shift() ?? 0;
+          } else {
+            currentIndex = currentIndex >= queue.length ? 0 : currentIndex;
+          }
+          playFile(queue[currentIndex]);
+        } else {
+          stopPlaybackUI();
+          currentIndex = 0;
+        }
+      }
+
+      // Adjust shufflePool indices after removal
+      shufflePool = shufflePool
+        .filter(idx => idx !== i)
+        .map(idx => (idx > i ? idx - 1 : idx));
+
+      renderQueue();
+      updateUpNext();
+    }
+
+    function removeFromLibrary(file) {
+      library = library.filter(f => f !== file);
+      for (let i = queue.length - 1; i >= 0; i--) {
+        if (queue[i] === file) removeFromQueue(i);
+      }
+      renderAll();
+      updateUpNext();
+    }
+
+    function clearAll() {
+      stopPlaybackUI();
+      library = [];
+      queue = [];
+      currentIndex = 0;
+      currentTrack = null;
+      isShuffled = false;
+      shufflePool = [];
+      historyStack = [];
+      originalQueueOrder = null;
+      folderPicker.value = "";
+      trackPicker.value = "";
+      renderAll();
+      updateUpNext();
+    }
+
+    function stopPlaybackUI() {
+      player.pause(); player.src = "";
+      trackTitle.textContent = "No Track Playing";
+      trackArtist.textContent = "Unknown Artist";
+      albumCover.src = DEFAULT_ALBUM_SRC;
+      renderQueue();
+      updateUpNext();
+    }
+
+    // ===== Tagging / Utils =====
+    function readTags(file) {
+      return new Promise(res => {
+        window.jsmediatags.read(file, {
+          onSuccess: tag => {
+            const { title, artist, album, picture } = tag.tags || {};
+            res({ file, title: title || file.name, artist: artist || "", album: album || "", picture: picture || null });
+          },
+          onError: () => res({ file, title: file.name, artist: "", album: "", picture: null })
+        });
+      });
+    }
+
+    function getDisplayName(file, cb) {
+      window.jsmediatags.read(file, {
+        onSuccess: tag => {
+          const { title, artist } = tag.tags || {};
+          const name = (title || file.name) + (artist ? " — " + artist : "");
+          cb(name);
+        },
+        onError: () => cb(file.name)
+      });
+    }
+
+    function loadMetadata(file, callback) {
+      window.jsmediatags.read(file, {
+        onSuccess: tag => {
+          const { title, artist, picture } = tag.tags || {};
+          callback({ title: title || file.name, artist: artist || "", picture: picture || null });
+        },
+        onError: () => callback({ title: file.name, artist: "", picture: null })
+      });
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, chunk);
+      }
+      return btoa(binary);
+    }
+
+    function getDragAfterElement(container, y) {
+      const elements = [...container.querySelectorAll(".row.draggable:not(.dragging)")];
+      return elements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // Initial render
+    renderAll();
+    updateUpNext();
+  </script>
+</body>
+</html>
